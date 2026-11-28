@@ -1,14 +1,20 @@
 {
   "name": "puente-backend",
   "version": "1.0.0",
-  "description": "API REST de Puente: catálogo de recursos gratuitos para aprender inglés (Express + MySQL + JWT)",
+  "description": "API REST de Puente: recursos gratuitos para aprender inglés, diccionario y vocabulario (Express + MySQL + JWT)",
   "main": "server.js",
   "type": "module",
   "scripts": {
     "start": "node server.js",
     "dev": "node --watch server.js",
+    "debug": "node --inspect server.js",
+    "debug:pausa": "node --inspect-brk server.js",
     "db:init": "node db/inicializar.js",
-    "prueba:api": "node pruebas/probar-api.js"
+    "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js --runInBand",
+    "test:unitarias": "npm test -- pruebas/unitarias",
+    "test:funcionales": "npm test -- pruebas/funcionales",
+    "test:seguridad": "npm test -- pruebas/seguridad",
+    "test:cobertura": "npm test -- --coverage"
   },
   "keywords": [
     "express",
@@ -20,14 +26,39 @@
   "author": "Derek Joan Ramos del Ángel",
   "license": "ISC",
   "engines": {
-    "node": ">=20"
+    "node": ">=20.19"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",
     "cors": "^2.8.6",
     "dotenv": "^18.0.9",
     "express": "^5.3.0",
+    "express-rate-limit": "^8.7.5",
+    "helmet": "^8.3.0",
     "jsonwebtoken": "^9.0.3",
     "mysql2": "^3.24.6"
+  },
+  "devDependencies": {
+    "jest": "^30.5.2",
+    "supertest": "^7.3.2"
+  },
+  "jest": {
+    "testEnvironment": "node",
+    "transform": {},
+    "setupFiles": [
+      "<rootDir>/pruebas/configurar-entorno.js"
+    ],
+    "testMatch": [
+      "<rootDir>/pruebas/**/*.test.js"
+    ],
+    "collectCoverageFrom": [
+      "src/**/*.js"
+    ],
+    "coverageReporters": [
+      "text-summary",
+      "text",
+      "lcov"
+    ],
+    "testTimeout": 20000
   }
 }

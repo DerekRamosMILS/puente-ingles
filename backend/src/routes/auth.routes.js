@@ -1,13 +1,15 @@
 // Rutas de autenticación → /api/auth
 import { Router } from 'express';
-import { iniciarSesion, obtenerPerfil, registrarUsuario } from '../controllers/auth.controller.js';
-import { verificarToken, permitirRoles, limitarIntentos } from '../middleware/auth.middleware.js';
-import { validarLogin, validarRegistro } from '../middleware/validacion.middleware.js';
+import { registrarEstudiante, iniciarSesion, obtenerPerfil, cerrarSesion } from '../controllers/auth.controller.js';
+import { verificarToken, limitarIntentos } from '../middleware/auth.middleware.js';
+import { validarLogin, validarRegistroPublico } from '../middleware/validacion.middleware.js';
+import { limiteRegistro } from '../middleware/seguridad.middleware.js';
 
 const router = Router();
 
+router.post('/registro', limiteRegistro, validarRegistroPublico, registrarEstudiante);
 router.post('/login', limitarIntentos(), validarLogin, iniciarSesion);
 router.get('/perfil', verificarToken, obtenerPerfil);
-router.post('/registro', verificarToken, permitirRoles('admin'), validarRegistro, registrarUsuario);
+router.post('/logout', verificarToken, cerrarSesion);
 
 export default router;

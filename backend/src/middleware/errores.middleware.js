@@ -23,7 +23,10 @@ export function manejarErrores(error, req, res, next) {
     mensaje = 'El cuerpo de la petición es demasiado grande.';
   } else if (error.code === 'ER_DUP_ENTRY') {
     estado = 409;
-    mensaje = 'Ya existe un registro con ese valor (por ejemplo, el mismo correo).';
+    mensaje = 'Ya existe un registro con ese valor (por ejemplo, el mismo correo o la misma palabra).';
+  } else if (error.code === 'ER_DATA_TOO_LONG') {
+    estado = 400;
+    mensaje = 'Uno de los datos es demasiado largo.';
   } else if (['ECONNREFUSED', 'PROTOCOL_CONNECTION_LOST', 'ETIMEDOUT', 'ER_ACCESS_DENIED_ERROR'].includes(error.code)) {
     estado = 503;
     mensaje = 'La base de datos no está disponible en este momento.';

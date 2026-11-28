@@ -1,4 +1,4 @@
-// Crea las tablas si no existen y carga los datos iniciales.
+// Crea las tablas si no existen, aplica las migraciones y carga los datos iniciales.
 // Es idempotente: se puede ejecutar muchas veces sin duplicar nada.
 import { readFile } from 'node:fs/promises';
 import bcrypt from 'bcryptjs';
@@ -25,13 +25,39 @@ async function crearTablas() {
   }
 }
 
+async function existeColumna(tabla, columna) {
+  const [filas] = await pool.execute(
+    `SELECT COUNT(*) AS n FROM information_schema.COLUMNS
+     WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = ?`,
+    [tabla, columna]
+  );
+  return Number(filas[0].n) > 0;
+}
+
+// La base del avance ya existe en Aiven: estas migraciones la ponen al día sin perder datos
+async function migrar() {
+  const aplicadas = [];
+  await pool.query(
+    "ALTER TABLE usuarios MODIFY rol ENUM('admin', 'editor', 'estudiante') NOT NULL DEFAULT 'estudiante'"
+  );
+  if (!(await existeColumna('usuarios', 'activo'))) {
+    await pool.query('ALTER TABLE usuarios ADD COLUMN activo BOOLEAN NOT NULL DEFAULT TRUE AFTER rol');
+    aplicadas.push('usuarios.activo');
+  }
+  if (!(await existeColumna('usuarios', 'version_token'))) {
+    await pool.query('ALTER TABLE usuarios ADD COLUMN version_token INT UNSIGNED NOT NULL DEFAULT 0 AFTER activo');
+    aplicadas.push('usuarios.version_token');
+  }
+  return aplicadas;
+}
+
 async function crearUsuariosIniciales() {
   const creados = [];
   for (const datos of [config.semilla.admin, config.semilla.editor]) {
     if (!datos.correo || !datos.password) continue;
     const existente = await Usuario.buscarPorCorreo(datos.correo);
     if (existente) continue;
-    const passwordHash = await bcrypt.hash(datos.password, 10);
+    const passwordHash = await bcrypt.hash(datos.password, config.bcryptRondas);
     await Usuario.crear({ nombre: datos.nombre, correo: datos.correo, passwordHash, rol: datos.rol });
     creados.push(`${datos.correo} (${datos.rol})`);
   }
@@ -47,12 +73,15 @@ async function cargarRecursosIniciales() {
   return recursosIniciales.length;
 }
 
-export async function inicializarBD() {
+export async function inicializarBD({ silencioso = false } = {}) {
   await crearTablas();
+  const migraciones = await migrar();
   const usuarios = await crearUsuariosIniciales();
   const recursos = await cargarRecursosIniciales();
 
-  console.log('✔ Tablas verificadas: usuarios, recursos');
+  if (silencioso) return;
+  console.log('✔ Tablas verificadas: usuarios, recursos, favoritos, vocabulario');
+  if (migraciones.length) console.log(`✔ Migraciones aplicadas: ${migraciones.join(', ')}`);
   if (usuarios.length) console.log(`✔ Usuarios iniciales creados: ${usuarios.join(', ')}`);
   if (recursos) console.log(`✔ ${recursos} recursos iniciales cargados`);
 

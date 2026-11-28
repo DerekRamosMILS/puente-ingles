@@ -24,8 +24,14 @@ const lista = (valor = '') =>
     .map((elemento) => elemento.trim())
     .filter(Boolean);
 
+const entorno = process.env.NODE_ENV ?? 'development';
+
 export const config = Object.freeze({
-  entorno: process.env.NODE_ENV ?? 'development',
+  entorno,
+  esPrueba: entorno === 'test',
+  esProduccion: entorno === 'production',
+  // Rondas de bcrypt: 10 en serio; 4 en pruebas para que la suite corra rápido
+  bcryptRondas: entorno === 'test' ? 4 : 10,
   puerto: Number(process.env.PORT) || 3000,
   corsOrigenes: lista(process.env.CORS_ORIGINS),
   db: Object.freeze({
@@ -43,6 +49,14 @@ export const config = Object.freeze({
     secreto: process.env.JWT_SECRET,
     expiraEn: process.env.JWT_EXPIRES_IN ?? '2h',
     emisor: 'puente-api',
+  }),
+  diccionario: Object.freeze({
+    // API externa (REST, gratuita y sin llave): https://dictionaryapi.dev
+    url: process.env.DICCIONARIO_URL ?? 'https://api.dictionaryapi.dev/api/v2/entries/en/',
+    // API de traducción (REST, gratuita): https://mymemory.translated.net/doc/spec.php
+    urlTraduccion: process.env.TRADUCCION_URL ?? 'https://api.mymemory.translated.net/get',
+    timeoutMs: Number(process.env.DICCIONARIO_TIMEOUT_MS) || 5000,
+    cacheMinutos: Number(process.env.DICCIONARIO_CACHE_MIN) || 24 * 60,
   }),
   semilla: Object.freeze({
     admin: {
