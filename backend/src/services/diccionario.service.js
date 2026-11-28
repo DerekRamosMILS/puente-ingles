@@ -163,11 +163,12 @@ export async function traducir(palabra) {
     const datos = await pedirJSON(url, Math.min(config.diccionario.timeoutMs, 3500));
     const texto = datos?.responseData?.translatedText;
     if (Number(datos?.responseStatus) !== 200 || typeof texto !== 'string') return null;
-    const limpio = texto.trim();
-    // MyMemory a veces devuelve la misma palabra o avisos en mayúsculas cuando no sabe traducir
-    if (!limpio || limpio.toLowerCase() === palabra || /MYMEMORY|QUERY LENGTH|INVALID/i.test(limpio)) return null;
+    const limpio = texto.trim().replace(/^["'“”«»]+|["'“”«».]+$/g, '').trim();
+    // MyMemory a veces devuelve la misma palabra, avisos en mayúsculas o basura de su memoria colaborativa
+    if (!limpio || limpio.toLowerCase() === palabra || /MYMEMORY|QUERY LENGTH|INVALID|testvalue/i.test(limpio)) return null;
     return limpio.slice(0, 120);
-  } catch {
+  } catch (error) {
+    console.warn(`⚠ Traducción no disponible para "${palabra}": ${error.message}`);
     return null;
   }
 }

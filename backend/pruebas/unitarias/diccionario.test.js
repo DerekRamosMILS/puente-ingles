@@ -157,3 +157,11 @@ test('un 404 de la API principal significa que no existe: no se consulta el resp
   await expect(buscarPalabra('qwrtpz')).rejects.toMatchObject({ estado: 404 });
   expect(fetch.mock.calls.some(([url]) => String(url).includes('respaldo.prueba'))).toBe(false);
 });
+
+test('traducir quita comillas de la memoria de MyMemory y descarta valores basura', async () => {
+  simularApisExternas({ traduccion: '"Serendipia"' });
+  await expect(traducir('serendipity')).resolves.toBe('Serendipia');
+  jest.restoreAllMocks();
+  simularApisExternas({ traduccion: 'testvalue' });
+  await expect(traducir('hello')).resolves.toBeNull();
+});
