@@ -37,7 +37,8 @@ export function crearApp() {
   app.use(encabezadosSeguros);
   app.use(cors(opcionesCors));
   app.use(express.json({ limit: '20kb' }));
-  app.use(registrarPeticion);
+  // En las pruebas no se imprime la bitácora (bastaría con REGISTRO_PRUEBAS=1 para verla)
+  if (!config.esPrueba || process.env.REGISTRO_PRUEBAS) app.use(registrarPeticion);
 
   // 2. API REST
   app.get('/api/salud', async (req, res) => {

@@ -16,3 +16,7 @@ process.env.SEED_EDITOR_CORREO = 'editora@puente.test';
 process.env.SEED_EDITOR_PASSWORD = 'EditoraPrueba123';
 process.env.DICCIONARIO_URL = 'https://diccionario.prueba/api/v2/entries/en/';
 process.env.TRADUCCION_URL = 'https://traduccion.prueba/get';
+
+// Los errores 5xx esperados (por ejemplo, la API externa caída) se registran con console.error;
+// en las pruebas se ocultan para que la salida sea legible. REGISTRO_PRUEBAS=1 los muestra.
+if (!process.env.REGISTRO_PRUEBAS) console.error = () => {};
