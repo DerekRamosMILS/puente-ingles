@@ -1518,7 +1518,7 @@ textarea:focus {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 1.5rem;
+    gap: 1rem;
     width: auto;
     flex: 1;
     padding: 0;
@@ -1528,7 +1528,16 @@ textarea:focus {
     gap: 0.15rem;
   }
   .barra__enlace {
-    padding: 0.45rem 0.7rem;
+    padding: 0.45rem 0.5rem;
+    white-space: nowrap;
+  }
+  .barra__usuario {
+    flex-shrink: 0;
+  }
+  /* Con la sesión de admin hay 6 enlaces: entre 1024 y 1279 px el nombre se oculta para que
+     la barra no se parta en dos renglones (queda la inicial y la insignia del rol) */
+  .chip-usuario__nombre {
+    display: none;
   }
   .portada {
     grid-template-columns: 1.35fr 1fr;
@@ -1553,5 +1562,14 @@ textarea:focus {
   *::after {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
+  }
+}
+
+@media (min-width: 1280px) {
+  .chip-usuario__nombre {
+    display: inline;
+  }
+  .barra__enlace {
+    padding: 0.45rem 0.7rem;
   }
 }
