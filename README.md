@@ -23,7 +23,7 @@ Derek Joan Ramos del Ángel · AL07195561
 | Base de datos | MySQL 8 con `mysql2` (pool, consultas parametrizadas, migración automática) |
 | Seguridad | JWT HS256 con roles y revocación (`version_token`), `bcryptjs`, `helmet` (CSP), `express-rate-limit`, límite de intentos de login, CORS |
 | APIs externas | [Free Dictionary API](https://dictionaryapi.dev) (definiciones, fonética, audio), [Wiktionary REST](https://en.wiktionary.org/api/rest_v1/) (respaldo) y [MyMemory](https://mymemory.translated.net) (traducción) |
-| Pruebas | Jest 30 + Supertest: 116 pruebas unitarias, funcionales y de seguridad contra MySQL real |
+| Pruebas | Jest 30 + Supertest: 117 pruebas unitarias, funcionales y de seguridad contra MySQL real |
 | Entrega continua | GitHub Actions (pruebas en Node 22 y 24, build del frontend, imagen Docker) → Render |
 | Contenedores (opcional) | Dockerfile de dos etapas y `docker-compose.yml` con MySQL 8.4 |
 
@@ -162,7 +162,7 @@ El análisis de la sugerencia de la IA está en [`docs/ia/README.md`](docs/ia/RE
 
 ```bash
 cd backend
-npm test                  # las 116 pruebas
+npm test                  # las 117 pruebas
 npm run test:unitarias
 npm run test:funcionales
 npm run test:seguridad
