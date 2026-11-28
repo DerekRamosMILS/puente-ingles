@@ -1,4 +1,5 @@
 // Mis favoritos: recursos guardados, con paginación (sección de estudiante).
+import { SIN_SALTO } from '../componentes/Paginacion.jsx';
 import { useSearchParams } from 'react-router';
 import { usarDatos } from '../componentes/usarDatos.js';
 import { usarFavoritos } from '../componentes/usarFavoritos.js';
@@ -21,9 +22,9 @@ export function Favoritos() {
         <h1>Mis favoritos</h1>
         <p>Los recursos que guardaste para volver a ellos.</p>
       </header>
-      {cargando && <Cargando />}
+      {cargando && !datos && <Cargando />}
       {error && <MensajeError error={error} reintentar={recargar} />}
-      {datos && !cargando && (
+      {datos && (
         <>
           {visibles.length === 0 ? (
             <Vacio titulo="Aún no guardas recursos" texto="Toca el corazón de cualquier recurso del catálogo para guardarlo aquí." accion={{ a: '/', texto: 'Explorar el catálogo' }} />
@@ -34,7 +35,7 @@ export function Favoritos() {
               ))}
             </div>
           )}
-          <Paginacion paginacion={datos.paginacion} alCambiar={(p) => setParametros(`pagina=${p}`)} nombre="favoritos" />
+          <Paginacion paginacion={datos.paginacion} alCambiar={(p) => setParametros(`pagina=${p}`, SIN_SALTO)} nombre="favoritos" />
         </>
       )}
     </div>

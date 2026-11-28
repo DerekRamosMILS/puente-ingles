@@ -1,4 +1,5 @@
 // Administración de usuarios (solo admin): búsqueda, filtros, paginación, roles y activación.
+import { SIN_SALTO } from '../componentes/Paginacion.jsx';
 import { useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { api, aQuery } from '../api/cliente.js';
@@ -19,7 +20,7 @@ export function Usuarios() {
   const [cambio, setCambio] = useState(null); // { usuario, cuerpo, texto }
   const [creando, setCreando] = useState(false);
   const { datos, cargando, error, recargar } = usarDatos(`/usuarios${aQuery({ ...filtros, limite: 8 })}`);
-  const cambiar = (c) => setParametros(aQuery({ ...filtros, pagina: 1, ...c }).slice(1));
+  const cambiar = (c) => setParametros(aQuery({ ...filtros, pagina: 1, ...c }).slice(1), SIN_SALTO);
 
   async function aplicar() {
     try {
@@ -54,9 +55,9 @@ export function Usuarios() {
         <button className="boton filtros__boton">Buscar</button>
       </form>
 
-      {cargando && <Cargando />}
+      {cargando && !datos && <Cargando />}
       {error && <MensajeError error={error} reintentar={recargar} />}
-      {datos && !cargando && (
+      {datos && (
         <div className="tabla-envoltura">
           <table className="tabla">
             <caption className="visualmente-oculto">Usuarios</caption>

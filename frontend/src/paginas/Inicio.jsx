@@ -1,5 +1,6 @@
 // Página principal: portada con estadísticas y catálogo con filtros, orden y paginación.
 // Los filtros viven en la URL (?nivel=B1&pagina=2): se pueden compartir y el botón Atrás funciona.
+import { SIN_SALTO } from '../componentes/Paginacion.jsx';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { aQuery } from '../api/cliente.js';
@@ -80,7 +81,10 @@ export function Inicio() {
     const siguiente = { ...filtros, pagina: 1, ...cambios };
     if (siguiente.orden === 'nivel') delete siguiente.orden;
     if (siguiente.pagina === 1) delete siguiente.pagina;
-    setParametros(aQuery(siguiente).slice(1));
+    const consulta = aQuery(siguiente).slice(1);
+    // Mismos filtros: solo se vuelve a consultar (navegar a la misma URL regresaría al inicio de la página)
+    if (consulta === parametros.toString()) recargar();
+    else setParametros(consulta, SIN_SALTO);
   }
 
   const hayFiltros = filtros.nivel || filtros.habilidad || filtros.tipo || filtros.q;
@@ -105,7 +109,7 @@ export function Inicio() {
         <div className="catalogo__cabecera">
           <h2 id="titulo-catalogo">Catálogo</h2>
           {hayFiltros && (
-            <button className="enlace-boton" onClick={() => setParametros('')}>
+            <button className="enlace-boton" onClick={() => setParametros('', SIN_SALTO)}>
               Quitar filtros
             </button>
           )}
@@ -130,9 +134,9 @@ export function Inicio() {
           <button className="boton filtros__boton">Buscar</button>
         </form>
 
-        {cargando && <Cargando texto="Buscando recursos…" />}
+        {cargando && !datos && <Cargando texto="Buscando recursos…" />}
         {error && <MensajeError error={error} reintentar={recargar} />}
-        {datos && !cargando && (
+        {datos && (
           <>
             {datos.datos.length === 0 ? (
               <Vacio titulo="No hay recursos con esos filtros" texto="Prueba con otro nivel o quita la búsqueda." />

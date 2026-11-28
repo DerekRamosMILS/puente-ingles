@@ -1573,3 +1573,9 @@ textarea:focus {
     padding: 0.45rem 0.7rem;
   }
 }
+
+/* La barra superior es fija: al saltar a una sección (p. ej. al cambiar de página) no debe taparla */
+main,
+section {
+  scroll-margin-top: 5rem;
+}

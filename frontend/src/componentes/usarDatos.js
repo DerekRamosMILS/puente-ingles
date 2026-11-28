@@ -1,4 +1,6 @@
 // Hook para cargar datos de la API con estado de carga/error y cancelación al cambiar de ruta.
+// Al recargar (otra página o filtro) conserva los datos anteriores hasta que llegan los nuevos:
+// así la página no se encoge y no se pierde la posición del scroll.
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../api/cliente.js';
 

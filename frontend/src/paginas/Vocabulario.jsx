@@ -1,4 +1,5 @@
 // Mi vocabulario: palabras guardadas desde el diccionario (CRUD propio) y modo práctica con tarjetas.
+import { SIN_SALTO } from '../componentes/Paginacion.jsx';
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { api, aQuery } from '../api/cliente.js';
@@ -53,7 +54,7 @@ export function Vocabulario() {
           role="search"
           onSubmit={(e) => {
             e.preventDefault();
-            setParametros(aQuery({ q: texto.trim() }).slice(1));
+            setParametros(aQuery({ q: texto.trim() }).slice(1), SIN_SALTO);
           }}
         >
           <div className="campo filtros__busqueda">
@@ -64,16 +65,16 @@ export function Vocabulario() {
         </form>
       )}
 
-      {cargando && <Cargando />}
+      {cargando && !datos && <Cargando />}
       {error && <MensajeError error={error} reintentar={recargar} />}
-      {datos && !cargando && palabras.length === 0 && (
+      {datos && palabras.length === 0 && (
         <Vacio
           titulo={q ? 'Ninguna palabra coincide' : 'Tu vocabulario está vacío'}
           texto={q ? 'Prueba con otra búsqueda.' : 'Busca una palabra en el diccionario y guárdala para repasarla aquí.'}
           accion={{ a: '/diccionario', texto: 'Ir al diccionario' }}
         />
       )}
-      {datos && !cargando && palabras.length > 0 && (practicando ? <Practica palabras={palabras} /> : (
+      {datos && palabras.length > 0 && (practicando ? <Practica palabras={palabras} /> : (
         <ul className="lista-palabras">
           {palabras.map((p) => (
             <FilaPalabra key={p.id} palabra={p} alBorrar={() => setPorBorrar(p)} alGuardar={recargar} />
@@ -81,7 +82,7 @@ export function Vocabulario() {
         </ul>
       ))}
       {datos && !practicando && (
-        <Paginacion paginacion={datos.paginacion} alCambiar={(n) => setParametros(aQuery({ q, pagina: n }).slice(1))} nombre="palabras" />
+        <Paginacion paginacion={datos.paginacion} alCambiar={(n) => setParametros(aQuery({ q, pagina: n }).slice(1), SIN_SALTO)} nombre="palabras" />
       )}
 
       <Confirmar

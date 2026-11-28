@@ -1,4 +1,5 @@
 // Panel editorial (editor y admin): tabla de recursos con filtros, paginación y acciones según el rol.
+import { SIN_SALTO } from '../componentes/Paginacion.jsx';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { api, aQuery } from '../api/cliente.js';
@@ -28,7 +29,7 @@ export function Panel() {
   const { datos, cargando, error, recargar } = usarDatos(`/recursos${aQuery({ ...filtros, limite: 8 })}`);
   const estadisticas = usarDatos('/recursos/estadisticas');
 
-  const cambiar = (cambios) => setParametros(aQuery({ ...filtros, orden: undefined, pagina: 1, ...cambios, mios: puedeVerTodo ? (cambios.mios ?? filtros.mios) : undefined }).slice(1));
+  const cambiar = (cambios) => setParametros(aQuery({ ...filtros, orden: undefined, pagina: 1, ...cambios, mios: puedeVerTodo ? (cambios.mios ?? filtros.mios) : undefined }).slice(1), SIN_SALTO);
 
   async function eliminar() {
     try {
@@ -86,9 +87,9 @@ export function Panel() {
         <button className="boton filtros__boton">Buscar</button>
       </form>
 
-      {cargando && <Cargando />}
+      {cargando && !datos && <Cargando />}
       {error && <MensajeError error={error} reintentar={recargar} />}
-      {datos && !cargando && (datos.datos.length === 0 ? (
+      {datos && (datos.datos.length === 0 ? (
         <Vacio titulo="No hay recursos aquí" texto={filtros.mios ? 'Todavía no agregas recursos.' : 'Prueba con otra búsqueda.'} accion={{ a: '/panel/recursos/nuevo', texto: 'Agregar un recurso' }} />
       ) : (
         <div className="tabla-envoltura">

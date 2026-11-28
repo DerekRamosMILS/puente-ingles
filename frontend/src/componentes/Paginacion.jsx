@@ -1,6 +1,18 @@
+import { useRef } from 'react';
+
+// Cambiar filtros o página modifica el query string; sin esto React Router regresaría al inicio de la página
+export const SIN_SALTO = { preventScrollReset: true };
+
 // Controles de paginación: usan los metadatos que manda la API (pagina, totalPaginas, hayAnterior…)
-export function Paginacion({ paginacion, alCambiar, nombre = 'resultados' }) {
+export function Paginacion({ paginacion, alCambiar: cambiarPagina, nombre = 'resultados' }) {
+  const nav = useRef(null);
   if (!paginacion || paginacion.total === 0) return null;
+  // Al cambiar de página se sube al inicio de la lista (la sección que la contiene), no al de la página
+  const alCambiar = (n) => {
+    cambiarPagina(n);
+    const seccion = nav.current?.closest('section, main');
+    requestAnimationFrame(() => seccion?.scrollIntoView({ block: 'start' }));
+  };
   const { pagina, totalPaginas, total, limite, hayAnterior, haySiguiente } = paginacion;
   const desde = (pagina - 1) * limite + 1;
   const hasta = Math.min(pagina * limite, total);
@@ -9,7 +21,7 @@ export function Paginacion({ paginacion, alCambiar, nombre = 'resultados' }) {
   const numeros = [...new Set([1, pagina - 1, pagina, pagina + 1, totalPaginas])].filter((n) => n >= 1 && n <= totalPaginas);
 
   return (
-    <nav className="paginacion" aria-label={`Paginación de ${nombre}`}>
+    <nav ref={nav} className="paginacion" aria-label={`Paginación de ${nombre}`}>
       <p className="paginacion__resumen">
         {desde}–{hasta} de {total} {nombre}
       </p>
