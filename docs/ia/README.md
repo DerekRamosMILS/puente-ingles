@@ -39,6 +39,7 @@ Cubierto por `pruebas/unitarias/paginacion.test.js` y por las pruebas funcionale
 | Validación de entrada | Ninguna | Se reenvía cualquier texto a un servicio de terceros | `validarPalabra`: solo letras, espacio, guion o apóstrofo, 1–40 caracteres → **400** |
 | Errores | Copia el código de estado de la API y responde ahí mismo | Salta el manejador central; un 500 de la API externa parecería un error nuestro | Servicio `diccionario.service.js`: no encontrada → **404**, falla de red o respuesta inválida → **502**, todo vía `ErrorApi` y el manejador central |
 | Forma de los datos | JSON crudo | El frontend depende del formato de un tercero | `normalizarEntradas()` devuelve un objeto propio y acotado (máx. 4 significados, 3 definiciones, audio solo `https`) |
+| Disponibilidad | — | — | **Respaldo con Wiktionary REST** cuando la API principal falla (en producción dictionaryapi.dev bloquea con 403 a Render) |
 | Rendimiento y límites | Sin caché | Cada búsqueda repetida golpea la API pública | Caché en memoria 24 h (máx. 300 palabras), `Cache-Control` de 1 h y límite de 30 consultas/min por IP |
 | Segunda API | — | — | Traducción al español con MyMemory; si falla, la búsqueda **sigue funcionando** sin traducción (degradación elegante) |
 | Integridad | — | — | Al guardar en el vocabulario, el servidor vuelve a consultar el diccionario: no confía en lo que mande el cliente |

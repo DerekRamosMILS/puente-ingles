@@ -107,7 +107,7 @@ function Resultado({ entrada }) {
             {entrada.palabra}
           </h2>
           <p className="entrada__fonetica">
-            {entrada.fonetica}
+            {entrada.fonetica ?? (!entrada.audio && 'Pronunciación no disponible para esta palabra')}
             {entrada.audio && (
               <>
                 <button className="boton-audio" onClick={() => audio.current?.play()} aria-label={`Escuchar la pronunciación de ${entrada.palabra}`}>
@@ -156,7 +156,15 @@ function Resultado({ entrada }) {
 
       <GuardarPalabra palabra={entrada.palabra} />
       <p className="entrada__fuente">
-        Fuente: {entrada.fuente ? <a href={entrada.fuente} target="_blank" rel="noreferrer">Wiktionary</a> : 'Free Dictionary API'}
+        Datos: {entrada.proveedor ?? 'Free Dictionary API'}
+        {entrada.fuente && (
+          <>
+            {' '}· fuente:{' '}
+            <a href={entrada.fuente} target="_blank" rel="noreferrer">
+              Wiktionary
+            </a>
+          </>
+        )}
         {entrada.licencia && ` · ${entrada.licencia}`}
         {entrada.desdeCache && ' · respuesta guardada en caché'}
       </p>

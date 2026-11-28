@@ -22,8 +22,8 @@ Derek Joan Ramos del Ángel · AL07195561
 | Backend | Node.js 22, Express 5 (ESM) |
 | Base de datos | MySQL 8 con `mysql2` (pool, consultas parametrizadas, migración automática) |
 | Seguridad | JWT HS256 con roles y revocación (`version_token`), `bcryptjs`, `helmet` (CSP), `express-rate-limit`, límite de intentos de login, CORS |
-| APIs externas | [Free Dictionary API](https://dictionaryapi.dev) (definiciones, fonética, audio) y [MyMemory](https://mymemory.translated.net) (traducción) |
-| Pruebas | Jest 30 + Supertest: 110 pruebas unitarias, funcionales y de seguridad contra MySQL real |
+| APIs externas | [Free Dictionary API](https://dictionaryapi.dev) (definiciones, fonética, audio), [Wiktionary REST](https://en.wiktionary.org/api/rest_v1/) (respaldo) y [MyMemory](https://mymemory.translated.net) (traducción) |
+| Pruebas | Jest 30 + Supertest: 116 pruebas unitarias, funcionales y de seguridad contra MySQL real |
 | Entrega continua | GitHub Actions (pruebas en Node 22 y 24, build del frontend, imagen Docker) → Render |
 | Contenedores (opcional) | Dockerfile de dos etapas y `docker-compose.yml` con MySQL 8.4 |
 
@@ -139,7 +139,8 @@ Las rutas piden un **permiso**, no un rol. El mapa vive en `backend/src/utils/pe
    - si la API no responde a tiempo → 504;
    - si hay una falla de red o un JSON inválido → 502.
 4. Normaliza la respuesta a un formato propio. El audio solo se acepta por `https`.
-5. Pide la traducción a MyMemory. Si esa API falla, la palabra se muestra igual, sin traducción.
+5. **Respaldo:** si Free Dictionary falla (5xx, 403 o timeout), consulta Wiktionary REST, que es la fuente original de esas definiciones, y limpia su HTML. En producción esto ocurrió de verdad: dictionaryapi.dev bloquea con 403 las IP de Render, y el respaldo mantiene el diccionario funcionando. Un 404 de la API principal significa que la palabra no existe, así que en ese caso no se reintenta.
+6. Pide la traducción a MyMemory. Si esa API falla, la palabra se muestra igual, sin traducción.
 
 El análisis de la sugerencia de la IA está en [`docs/ia/README.md`](docs/ia/README.md).
 
@@ -161,7 +162,7 @@ El análisis de la sugerencia de la IA está en [`docs/ia/README.md`](docs/ia/RE
 
 ```bash
 cd backend
-npm test                  # las 110 pruebas
+npm test                  # las 116 pruebas
 npm run test:unitarias
 npm run test:funcionales
 npm run test:seguridad

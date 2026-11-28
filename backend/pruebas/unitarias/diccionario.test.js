@@ -5,6 +5,8 @@ import {
   normalizarEntradas,
   traducir,
   limpiarCache,
+  textoDeHTML,
+  normalizarWiktionary,
 } from '../../src/services/diccionario.service.js';
 import { ENTRADA_HELLO, simularApisExternas } from '../ayudantes.js';
 
@@ -96,4 +98,62 @@ test('las peticiones a las APIs externas se identifican con User-Agent (Cloudfla
     expect(opciones.headers['User-Agent']).toMatch(/^Puente\//);
     expect(opciones.signal).toBeDefined();
   }
+});
+
+// ---------- Respaldo con Wiktionary ----------
+// Forma real de https://en.wiktionary.org/api/rest_v1/page/definition/run (recortada)
+const WIKTIONARY_RUN = {
+  en: [
+    { partOfSpeech: 'Symbol', language: 'Translingual', definitions: [{ definition: 'ISO 639 code for <b>Kirundi</b>.' }] },
+    {
+      partOfSpeech: 'Verb',
+      language: 'English',
+      definitions: [
+        {
+          definition: 'To move <a rel="mw:WikiLink" href="/wiki/swiftly">swiftly</a>.\n<ol><li>To move forward quickly.</li></ol>',
+          parsedExamples: [{ example: '<b>Run</b>, and you might still catch the train<span typeof="mw:Entity">!</span>' }],
+        },
+        { definition: '' },
+      ],
+    },
+  ],
+};
+
+test('textoDeHTML quita etiquetas, sub-acepciones y entidades', () => {
+  expect(textoDeHTML('To move <a href="/wiki/x">swiftly</a> &amp; fast.\n<ol><li>sub</li></ol>')).toBe('To move swiftly & fast.');
+  expect(textoDeHTML('<span></span>')).toBeNull();
+  expect(textoDeHTML(undefined)).toBeNull();
+});
+
+test('normalizarWiktionary toma solo las acepciones en inglés y descarta definiciones vacías', () => {
+  expect(normalizarWiktionary(WIKTIONARY_RUN, 'run')).toEqual({
+    palabra: 'run',
+    fonetica: null,
+    audio: null,
+    significados: [
+      { categoria: 'verb', definiciones: [{ definicion: 'To move swiftly.', ejemplo: 'Run, and you might still catch the train!' }], sinonimos: [] },
+    ],
+    fuente: 'https://en.wiktionary.org/wiki/run',
+    licencia: 'CC BY-SA 4.0',
+  });
+  expect(normalizarWiktionary({ en: [] }, 'x')).toBeNull();
+  expect(normalizarWiktionary(null, 'x')).toBeNull();
+});
+
+test('si la API principal responde 403, se usa Wiktionary como respaldo', async () => {
+  const fetch = simularApisExternas({ estado: 403, respaldo: { estado: 200, cuerpo: WIKTIONARY_RUN } });
+  const resultado = await buscarPalabra('run');
+  expect(resultado).toMatchObject({ palabra: 'run', proveedor: 'Wiktionary', traduccion: 'hola' });
+  expect(fetch.mock.calls.map(([url]) => new URL(url).host).sort()).toEqual(['diccionario.prueba', 'respaldo.prueba', 'traduccion.prueba']);
+});
+
+test('si fallan la principal y el respaldo, se informa el error original (502)', async () => {
+  simularApisExternas({ estado: 503 });
+  await expect(buscarPalabra('run')).rejects.toMatchObject({ estado: 502, message: expect.stringContaining('503') });
+});
+
+test('un 404 de la API principal significa que no existe: no se consulta el respaldo', async () => {
+  const fetch = simularApisExternas({ estado: 404 });
+  await expect(buscarPalabra('qwrtpz')).rejects.toMatchObject({ estado: 404 });
+  expect(fetch.mock.calls.some(([url]) => String(url).includes('respaldo.prueba'))).toBe(false);
 });

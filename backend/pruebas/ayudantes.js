@@ -62,8 +62,13 @@ const respuestaJSON = (estado, cuerpo) =>
   new Response(JSON.stringify(cuerpo), { status: estado, headers: { 'Content-Type': 'application/json' } });
 
 // Simula fetch: diccionario y traducción, sin salir a internet
-export function simularApisExternas({ diccionario = ENTRADA_HELLO, estado = 200, traduccion = 'hola' } = {}) {
+// respaldo: { estado, cuerpo } que responde Wiktionary simulado; por defecto falla igual que la principal
+export function simularApisExternas({ diccionario = ENTRADA_HELLO, estado = 200, traduccion = 'hola', respaldo } = {}) {
   return jest.spyOn(globalThis, 'fetch').mockImplementation(async (url) => {
+    if (String(url).startsWith('https://respaldo.prueba')) {
+      const r = respaldo ?? { estado: estado === 200 ? 500 : estado, cuerpo: { title: 'error' } };
+      return respuestaJSON(r.estado, r.cuerpo);
+    }
     if (String(url).startsWith('https://traduccion.prueba')) {
       return respuestaJSON(200, { responseData: { translatedText: traduccion }, responseStatus: 200 });
     }

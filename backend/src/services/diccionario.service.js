@@ -9,6 +9,8 @@
 //  - Caché en memoria por 24 h: palabras repetidas no vuelven a salir a internet.
 //  - Los errores se lanzan como ErrorApi (502/504) y los atiende el manejador central.
 //  - Si la traducción falla, la búsqueda sigue funcionando sin ella (degradación elegante).
+//  - Si la API principal falla (en producción, dictionaryapi.dev bloquea con 403 las IP de Render),
+//    se consulta Wiktionary REST como respaldo, que es la misma fuente de las definiciones.
 import { config } from '../config/env.js';
 import { ErrorApi } from '../utils/ErrorApi.js';
 
@@ -90,6 +92,70 @@ export function normalizarEntradas(entradas, palabra) {
   };
 }
 
+// ---------- Respaldo: Wiktionary REST ----------
+const ENTIDADES = { amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'", nbsp: ' ' };
+
+// Wiktionary devuelve las definiciones con HTML (enlaces, cursivas y sub-acepciones en <ol>).
+// Se quita la lista anidada, las etiquetas y las entidades: queda solo texto.
+export function textoDeHTML(html, maximo = 500) {
+  if (typeof html !== 'string') return null;
+  const texto = html
+    .replace(/<ol[\s\S]*$/i, '')
+    .replace(/<[^>]*>/g, '')
+    .replace(/&(amp|lt|gt|quot|#39|nbsp);/g, (_, e) => ENTIDADES[e])
+    .replace(/\s+/g, ' ')
+    .trim();
+  return texto ? texto.slice(0, maximo) : null;
+}
+
+export function normalizarWiktionary(datos, palabra) {
+  const entradas = (Array.isArray(datos?.en) ? datos.en : []).filter((e) => e.language === 'English');
+  const significados = entradas
+    .map((e) => ({
+      categoria: textoSeguro(e.partOfSpeech, 30)?.toLowerCase() ?? 'otro',
+      definiciones: (e.definitions ?? [])
+        .map((d) => ({
+          definicion: textoDeHTML(d.definition),
+          ejemplo: textoDeHTML(d.parsedExamples?.[0]?.example ?? d.examples?.[0], 300),
+        }))
+        .filter((d) => d.definicion)
+        .slice(0, 3),
+      sinonimos: [],
+    }))
+    .filter((m) => m.definiciones.length > 0)
+    .slice(0, 4);
+  if (significados.length === 0) return null;
+  return {
+    palabra,
+    fonetica: null,
+    audio: null,
+    significados,
+    fuente: `https://en.wiktionary.org/wiki/${encodeURIComponent(palabra)}`,
+    licencia: 'CC BY-SA 4.0',
+  };
+}
+
+// Pide las definiciones a la API principal y, si esta falla, a Wiktionary.
+// Un 404 de la principal significa "no existe" y no se reintenta.
+async function consultarDefiniciones(palabra) {
+  const { url, urlRespaldo, timeoutMs } = config.diccionario;
+  try {
+    const entradas = await pedirJSON(`${url}${encodeURIComponent(palabra)}`, timeoutMs);
+    const resultado = normalizarEntradas(entradas, palabra);
+    return resultado && { ...resultado, proveedor: 'Free Dictionary API' };
+  } catch (errorPrincipal) {
+    if (!urlRespaldo || !(errorPrincipal instanceof ErrorApi)) throw errorPrincipal;
+    console.warn(`⚠ Diccionario principal no disponible (${errorPrincipal.message}). Usando Wiktionary.`);
+    try {
+      const datos = await pedirJSON(`${urlRespaldo}${encodeURIComponent(palabra)}`, timeoutMs);
+      const resultado = normalizarWiktionary(datos, palabra);
+      return resultado && { ...resultado, proveedor: 'Wiktionary' };
+    } catch {
+      throw errorPrincipal; // si las dos fallan, se informa el error original (502/504)
+    }
+  }
+}
+
 // La traducción es un extra: cualquier falla devuelve null y no rompe la búsqueda
 export async function traducir(palabra) {
   try {
@@ -115,9 +181,7 @@ export async function buscarPalabra(palabraCruda) {
   const enCache = cache.get(palabra);
   if (enCache && enCache.expira > Date.now()) return { ...enCache.valor, desdeCache: true };
 
-  const url = `${config.diccionario.url}${encodeURIComponent(palabra)}`;
-  const [entradas, traduccion] = await Promise.all([pedirJSON(url, config.diccionario.timeoutMs), traducir(palabra)]);
-  const resultado = normalizarEntradas(entradas, palabra);
+  const [resultado, traduccion] = await Promise.all([consultarDefiniciones(palabra), traducir(palabra)]);
   if (!resultado) throw ErrorApi.noEncontrado(`No encontramos "${palabra}" en el diccionario. Revisa la ortografía.`);
 
   const valor = { ...resultado, traduccion };

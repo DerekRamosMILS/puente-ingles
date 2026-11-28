@@ -54,6 +54,8 @@ export const config = Object.freeze({
     // API externa (REST, gratuita y sin llave): https://dictionaryapi.dev
     url: process.env.DICCIONARIO_URL ?? 'https://api.dictionaryapi.dev/api/v2/entries/en/',
     // API de traducción (REST, gratuita): https://mymemory.translated.net/doc/spec.php
+    // Respaldo: Wiktionary REST (misma fuente de datos). Se usa si la API principal falla (5xx/403/timeout)
+    urlRespaldo: process.env.DICCIONARIO_RESPALDO_URL ?? 'https://en.wiktionary.org/api/rest_v1/page/definition/',
     urlTraduccion: process.env.TRADUCCION_URL ?? 'https://api.mymemory.translated.net/get',
     timeoutMs: Number(process.env.DICCIONARIO_TIMEOUT_MS) || 5000,
     cacheMinutos: Number(process.env.DICCIONARIO_CACHE_MIN) || 24 * 60,
