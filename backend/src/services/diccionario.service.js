@@ -159,7 +159,8 @@ async function consultarDefiniciones(palabra) {
 // La traducción es un extra: cualquier falla devuelve null y no rompe la búsqueda
 export async function traducir(palabra) {
   try {
-    const url = `${config.diccionario.urlTraduccion}?q=${encodeURIComponent(palabra)}&langpair=en|es`;
+    const correo = config.diccionario.correoTraduccion;
+    const url = `${config.diccionario.urlTraduccion}?q=${encodeURIComponent(palabra)}&langpair=en|es${correo ? `&de=${encodeURIComponent(correo)}` : ''}`;
     const datos = await pedirJSON(url, Math.min(config.diccionario.timeoutMs, 3500));
     const texto = datos?.responseData?.translatedText;
     if (Number(datos?.responseStatus) !== 200 || typeof texto !== 'string') return null;

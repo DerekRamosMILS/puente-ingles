@@ -57,6 +57,9 @@ export const config = Object.freeze({
     // Respaldo: Wiktionary REST (misma fuente de datos). Se usa si la API principal falla (5xx/403/timeout)
     urlRespaldo: process.env.DICCIONARIO_RESPALDO_URL ?? 'https://en.wiktionary.org/api/rest_v1/page/definition/',
     urlTraduccion: process.env.TRADUCCION_URL ?? 'https://api.mymemory.translated.net/get',
+    // Opcional: con un correo, MyMemory sube el límite gratuito de 5 000 a 50 000 palabras al día.
+    // Las IP compartidas de Render agotan el límite anónimo y MyMemory responde 429.
+    correoTraduccion: process.env.TRADUCCION_CORREO || null,
     timeoutMs: Number(process.env.DICCIONARIO_TIMEOUT_MS) || 5000,
     cacheMinutos: Number(process.env.DICCIONARIO_CACHE_MIN) || 24 * 60,
   }),
