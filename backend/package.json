@@ -14,7 +14,8 @@
     "test:unitarias": "npm test -- pruebas/unitarias",
     "test:funcionales": "npm test -- pruebas/funcionales",
     "test:seguridad": "npm test -- pruebas/seguridad",
-    "test:cobertura": "npm test -- --coverage"
+    "test:cobertura": "npm test -- --coverage",
+    "debug:sesion": "node herramientas/sesion-depuracion.mjs"
   },
   "keywords": [
     "express",
