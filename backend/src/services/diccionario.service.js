@@ -16,6 +16,13 @@ export const PALABRA_VALIDA = /^[a-z]+(?:[ '-][a-z]+)*$/;
 const MAX_CACHE = 300;
 const cache = new Map(); // palabra -> { expira, valor }
 
+// Algunas APIs públicas (detrás de Cloudflare) rechazan con 403 las peticiones sin User-Agent,
+// como las del fetch de Node. Nos identificamos con el nombre del proyecto y su URL.
+const ENCABEZADOS = Object.freeze({
+  Accept: 'application/json',
+  'User-Agent': 'Puente/2.0 (proyecto academico; +https://puente-ingles.onrender.com)',
+});
+
 export function normalizarPalabra(valor) {
   return typeof valor === 'string' ? valor.trim().toLowerCase().replace(/\s+/g, ' ') : '';
 }
@@ -28,7 +35,7 @@ export function esPalabraValida(palabra) {
 async function pedirJSON(url, timeoutMs) {
   let respuesta;
   try {
-    respuesta = await fetch(url, { signal: AbortSignal.timeout(timeoutMs), headers: { Accept: 'application/json' } });
+    respuesta = await fetch(url, { signal: AbortSignal.timeout(timeoutMs), headers: ENCABEZADOS });
   } catch (error) {
     if (error.name === 'TimeoutError' || error.name === 'AbortError') {
       throw new ErrorApi(504, 'El diccionario tardó demasiado en responder. Intenta de nuevo.');

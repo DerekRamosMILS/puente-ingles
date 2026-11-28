@@ -88,3 +88,12 @@ test('traducir ignora avisos de la API en lugar de mostrarlos como traducción',
   simularApisExternas({ traduccion: 'MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS' });
   await expect(traducir('hello')).resolves.toBeNull();
 });
+
+test('las peticiones a las APIs externas se identifican con User-Agent (Cloudflare rechaza las anónimas con 403)', async () => {
+  const fetch = simularApisExternas();
+  await buscarPalabra('hello');
+  for (const [, opciones] of fetch.mock.calls) {
+    expect(opciones.headers['User-Agent']).toMatch(/^Puente\//);
+    expect(opciones.signal).toBeDefined();
+  }
+});
