@@ -1,0 +1,103 @@
+# Integración continua de Puente: en cada push y pull request
+#  1) pruebas del backend (unitarias, funcionales y de seguridad) contra MySQL 8.4 real,
+#  2) compilación del frontend de React,
+#  3) construcción de la imagen de Docker y prueba de humo (¿arranca y responde /api/salud?).
+# Render está configurado con Auto-Deploy "After CI Checks Pass": solo despliega si todo esto pasa.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Pruebas backend (Node ${{ matrix.node }})
+    runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        node: [22, 24]
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: root_ci
+          MYSQL_DATABASE: puente_pruebas
+          MYSQL_USER: puente_app
+          MYSQL_PASSWORD: clave_ci
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd "mysqladmin ping -h 127.0.0.1 -proot_ci"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      DB_HOST: 127.0.0.1
+      DB_USER: puente_app
+      DB_PASSWORD: clave_ci
+      DB_NAME_PRUEBAS: puente_pruebas
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: npm ci
+      - name: Pruebas unitarias, funcionales y de seguridad con cobertura
+        run: npm test -- --coverage --ci
+
+  frontend:
+    name: Compilación frontend (React)
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run build
+
+  docker:
+    name: Imagen Docker + prueba de humo
+    runs-on: ubuntu-24.04
+    needs: [backend, frontend]
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: root_ci
+          MYSQL_DATABASE: puente
+          MYSQL_USER: puente_app
+          MYSQL_PASSWORD: clave_ci
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd "mysqladmin ping -h 127.0.0.1 -proot_ci"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+    steps:
+      - uses: actions/checkout@v5
+      - run: docker build -t puente:ci .
+      - name: Arrancar el contenedor y consultar la API y el frontend
+        run: |
+          docker run -d --name puente --network host \
+            -e DB_HOST=127.0.0.1 -e DB_USER=puente_app -e DB_PASSWORD=clave_ci -e DB_NAME=puente \
+            -e JWT_SECRET=secreto_solo_para_la_prueba_de_humo_0123456789 puente:ci
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:3000/api/salud; then break; fi
+            sleep 2
+          done
+          echo
+          curl -fsS "http://127.0.0.1:3000/api/recursos?limite=2" | head -c 300; echo
+          curl -fsS http://127.0.0.1:3000/recursos/1 | grep -q '<div id="raiz">' && echo "✔ El frontend de React se sirve desde el contenedor"
+          docker logs puente

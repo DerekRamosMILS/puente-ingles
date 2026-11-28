@@ -1,0 +1,38 @@
+# Entorno local completo con Docker: MySQL 8.4 + Puente.
+# Uso:  docker compose up --build   →   http://localhost:3000
+# Las contraseñas de aquí son solo para tu computadora; en la nube se usan variables de Render.
+services:
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: root_local_solo_docker
+      MYSQL_DATABASE: puente
+      MYSQL_USER: puente_app
+      MYSQL_PASSWORD: puente_local_solo_docker
+    healthcheck:
+      test: ['CMD', 'mysqladmin', 'ping', '-h', '127.0.0.1', '-proot_local_solo_docker']
+      interval: 5s
+      retries: 20
+    volumes:
+      - datos-mysql:/var/lib/mysql
+
+  app:
+    build: .
+    ports:
+      - '3000:3000'
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      DB_HOST: mysql
+      DB_USER: puente_app
+      DB_PASSWORD: puente_local_solo_docker
+      DB_NAME: puente
+      JWT_SECRET: secreto_local_de_docker_cambialo_0123456789abcdef
+      SEED_ADMIN_CORREO: admin@puente.test
+      SEED_ADMIN_PASSWORD: AdminDocker123
+      SEED_EDITOR_CORREO: editora@puente.test
+      SEED_EDITOR_PASSWORD: EditoraDocker123
+
+volumes:
+  datos-mysql:

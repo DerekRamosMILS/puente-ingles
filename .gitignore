@@ -8,3 +8,7 @@ backend/db/crear-usuario-local.sql
 # Sistema
 .DS_Store
 *.log
+
+# Compilados y reportes
+frontend/dist/
+backend/coverage/
